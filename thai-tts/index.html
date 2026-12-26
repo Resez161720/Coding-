@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>อ่านออกเสียงภาษาไทย</title>
+<meta name="claude:search" content="โปรแกรมอ่านออกเสียงข้อความภาษาไทย (Thai text to speech) พิมพ์หรือวางข้อความแล้วกดพูด เลือกเสียงไทยและปรับความเร็วได้ หน้าตาแบบกระจกใส (liquid glass) บนพื้นไล่สีส้ม เขียวน้ำทะเล และฟ้า ใช้เสียงสังเคราะห์ที่มีในเบราว์เซอร์ คล้ายเครื่องมือ TTS หรือ read aloud">
+<meta name="description" content="พิมพ์ข้อความภาษาไทยแล้วให้เครื่องอ่านออกเสียง">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#d9eef1,#061c24);
+--g1:light-dark(#ffc4a8,#9a3412);
+--g2:light-dark(#9ee5dc,#0f766e);
+--g3:light-dark(#bcd5ff,#1e3a8a);
+--ink:light-dark(#0b2530,#eef9fa);
+--sub:light-dark(#3a5862,#a6c4ca);
+--glass:light-dark(rgba(255,255,255,.5),rgba(255,255,255,.07));
+--edge:light-dark(rgba(255,255,255,.95),rgba(255,255,255,.2));
+--field:light-dark(rgba(255,255,255,.7),rgba(2,18,25,.45));
+--line:light-dark(rgba(11,37,48,.14),rgba(255,255,255,.14));
+--warn:light-dark(#9a3412,#fdba74);
+--acc:#ff7a52;--acc-ink:#1f0a03}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 system-ui,-apple-system,"Segoe UI","Leelawadee UI","Sukhumvit Set",Thonburi,"Noto Sans Thai",sans-serif;overflow-x:clip;-webkit-text-size-adjust:100%}
+body::before{content:"";position:fixed;inset:0;z-index:-1;background:radial-gradient(55% 45% at 10% 6%,var(--g1),transparent 70%),radial-gradient(50% 45% at 94% 16%,var(--g2),transparent 70%),radial-gradient(75% 55% at 55% 108%,var(--g3),transparent 72%),var(--bg)}
+main{max-width:760px;margin:0 auto;min-height:100%;display:flex;flex-direction:column;justify-content:center;gap:16px;padding:max(20px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(20px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
+header{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+h1{margin:0;font-size:clamp(30px,6vw,46px);line-height:1.2;font-weight:700;letter-spacing:-.01em}
+header p{margin:4px 0 0;color:var(--sub)}
+.glass{background:var(--glass);border:1px solid var(--edge);-webkit-backdrop-filter:blur(22px) saturate(170%);backdrop-filter:blur(22px) saturate(170%);box-shadow:inset 0 1px 0 var(--edge),0 18px 48px -14px rgba(0,25,35,.38)}
+.ver{flex:none;margin-top:8px;padding:5px 12px;border-radius:999px;font-size:13px;font-weight:600;font-variant-numeric:tabular-nums;color:var(--sub)}
+.card{border-radius:28px;padding:clamp(16px,4vw,28px)}
+label{display:block;font-weight:600;margin-bottom:6px}
+textarea,select{width:100%;font:inherit;color:inherit;background:var(--field);border:1px solid var(--line);border-radius:18px}
+textarea{display:block;min-height:176px;padding:14px 16px;font-size:18px;line-height:1.7;resize:vertical}
+.meta{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 12px;margin-top:6px;font-size:13px;color:var(--sub)}
+.opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:14px;margin-top:18px}
+.sel{position:relative}
+.sel::after{content:"";position:absolute;right:18px;top:50%;width:8px;height:8px;border-right:2px solid;border-bottom:2px solid;opacity:.65;transform:translateY(-70%) rotate(45deg);pointer-events:none}
+select{appearance:none;-webkit-appearance:none;height:48px;padding:0 44px 0 16px;font-size:16px;text-overflow:ellipsis}
+output{font-weight:400;color:var(--sub);font-variant-numeric:tabular-nums}
+input[type=range]{width:100%;height:48px;margin:0;accent-color:var(--acc)}
+.acts{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}
+button{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 22px;border-radius:999px;border:1px solid var(--edge);background:var(--field);color:var(--ink);font:inherit;font-weight:600;cursor:pointer;transition:transform .12s}
+button:active:not(:disabled){transform:scale(.97)}
+button:disabled{opacity:.45;cursor:default}
+button svg{width:18px;height:18px;fill:currentColor}
+#speak{flex:1 1 180px;font-size:18px;background:var(--acc);color:var(--acc-ink);border-color:rgba(255,255,255,.6);box-shadow:inset 0 1px 0 rgba(255,255,255,.6),0 10px 24px -10px rgba(255,90,40,.8)}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.status{display:flex;align-items:center;gap:10px;margin-top:16px;min-height:24px;color:var(--sub)}
+.status.err{color:var(--warn)}
+.wave{display:flex;align-items:center;gap:3px;height:20px;flex:none}
+.wave i{width:3px;height:100%;border-radius:2px;background:var(--acc);transform:scaleY(.25)}
+.on .wave i{animation:w .9s ease-in-out infinite}
+.wave i:nth-child(2){animation-delay:-.7s}.wave i:nth-child(3){animation-delay:-.45s}.wave i:nth-child(4){animation-delay:-.2s}.wave i:nth-child(5){animation-delay:-.55s}
+@keyframes w{50%{transform:scaleY(1)}}
+.bar{height:6px;margin-top:10px;border-radius:99px;background:var(--line);overflow:hidden}
+#prog{height:100%;width:0;background:var(--acc);transition:width .3s}
+.note{border-radius:22px;padding:16px 20px}
+.note h2{margin:0 0 6px;font-size:17px;color:var(--warn)}
+.note p{margin:0 0 6px}
+.note ul{margin:0;padding-left:20px}
+.note li{margin:2px 0}
+footer{font-size:13px;color:var(--sub);text-align:center}
+kbd{font:inherit;font-weight:600;padding:0 5px;border:1px solid var(--line);border-radius:6px}
+[hidden]{display:none!important}
+@media (prefers-reduced-transparency:reduce){.glass{background:light-dark(#f3fafb,#0c2731);-webkit-backdrop-filter:none;backdrop-filter:none}}
+@media (prefers-reduced-motion:reduce){.on .wave i{animation:none;transform:scaleY(.7)}#prog,button{transition:none}}
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div>
+      <h1>อ่านออกเสียงภาษาไทย</h1>
+      <p>พิมพ์หรือวางข้อความ แล้วกด “พูด”</p>
+    </div>
+    <span class="ver glass" id="ver" title="เวอร์ชันของแอป">v1.0.0</span>
+  </header>
+
+  <section class="card glass" id="card">
+    <label for="txt">ข้อความ</label>
+    <textarea id="txt" name="txt" rows="6" lang="th" spellcheck="false" placeholder="พิมพ์ข้อความภาษาไทยที่ต้องการให้อ่าน">สวัสดีครับ ยินดีต้อนรับสู่โปรแกรมอ่านออกเสียงภาษาไทย พิมพ์หรือวางข้อความที่ต้องการ แล้วกดปุ่มพูดได้เลย</textarea>
+    <div class="meta"><span id="hint">ข้อความตัวอย่าง แก้ไขได้ตามต้องการ</span><span id="count">0 ตัวอักษร</span></div>
+
+    <div class="opts">
+      <div>
+        <label for="voice">เสียง</label>
+        <div class="sel"><select id="voice" name="voice"><option value="">อัตโนมัติ (ให้ระบบเลือกเสียงไทย)</option></select></div>
+      </div>
+      <div>
+        <label for="rate">ความเร็ว <output id="rateOut" for="rate">1.0×</output></label>
+        <input id="rate" name="rate" type="range" min="0.5" max="2" step="0.1" value="1">
+      </div>
+    </div>
+
+    <div class="acts">
+      <button id="speak" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.4-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z"/></svg><span>พูด</span></button>
+      <button id="stop" type="button" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2"/></svg><span>หยุด</span></button>
+      <button id="clear" type="button">ล้างข้อความ</button>
+    </div>
+
+    <div class="status" id="status" role="status" aria-live="polite">
+      <div class="wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+      <span id="msg">พร้อม</span>
+    </div>
+    <div class="bar" aria-hidden="true"><div id="prog"></div></div>
+  </section>
+
+  <section class="note glass" id="note" hidden>
+    <h2>ยังไม่พบเสียงภาษาไทยในอุปกรณ์นี้</h2>
+    <p>ยังกดพูดได้ ระบบจะลองใช้เสียงที่มีอยู่ หากไม่มีเสียงหรือออกเสียงไม่ถูก ให้เพิ่มเสียงไทย:</p>
+    <ul>
+      <li>Windows: ใช้ Microsoft Edge หรือเพิ่มเสียงไทยที่ Settings › Time &amp; language › Speech</li>
+      <li>macOS: System Settings › Accessibility › Spoken Content › System voice › Manage voices › Thai</li>
+      <li>iPhone/iPad: Settings › Accessibility › Spoken Content › Voices › Thai</li>
+      <li>Android: Settings › Text-to-speech output › Google Speech Services › ติดตั้งข้อมูลเสียงภาษาไทย</li>
+    </ul>
+  </section>
+
+  <footer>กด <kbd>Ctrl</kbd>+<kbd>Enter</kbd> เพื่อพูด · <kbd>Esc</kbd> เพื่อหยุด · เสียงที่มีป้าย “ออนไลน์” จะส่งข้อความไปประมวลผลที่ผู้ให้บริการเสียง</footer>
+</main>
+
+<script>
+{
+  const $ = id => document.getElementById(id);
+  const S = window.speechSynthesis;
+  const txt = $('txt'), voiceSel = $('voice'), rate = $('rate'), rateOut = $('rateOut');
+  const btnSpeak = $('speak'), btnStop = $('stop'), btnClear = $('clear');
+  const msg = $('msg'), status = $('status'), prog = $('prog'), count = $('count'), note = $('note'), card = $('card');
+
+  const MAX = 140;                       // ความยาวสูงสุดต่อชิ้น (กันบั๊ก Chrome ตัดเสียงเมื่อพูดยาว)
+  const KEY = 'thai-tts:v1';
+  const MARK = /[\u0E31\u0E34-\u0E3A\u0E47-\u0E4E]/;   // สระบน/ล่าง วรรณยุกต์ ห้ามขึ้นต้นชิ้น
+  const seg = typeof Intl !== 'undefined' && Intl.Segmenter ? new Intl.Segmenter('th', { granularity: 'word' }) : null;
+
+  // ---------- แบ่งข้อความเป็นชิ้น ----------
+  const pack = (pieces, sep, max) => {
+    const out = [];
+    let cur = '';
+    for (const p of pieces) {
+      if (!p) continue;
+      const next = cur ? cur + sep + p : p;
+      if (next.length <= max) cur = next;
+      else { if (cur) out.push(cur); cur = p; }
+    }
+    if (cur) out.push(cur);
+    return out;
+  };
+  const hardCut = (s, max) => {
+    const out = [];
+    let i = 0;
+    while (i < s.length) {
+      let j = Math.min(i + max, s.length);
+      while (j < s.length && j > i + 1 && MARK.test(s[j])) j--;
+      out.push(s.slice(i, j));
+      i = j;
+    }
+    return out;
+  };
+  const splitLong = (p, max) => {
+    if (p.length <= max) return [p];
+    const words = seg ? Array.from(seg.segment(p), x => x.segment) : [p];
+    return pack(words, '', max).flatMap(c => c.length > max ? hardCut(c, max) : [c]);
+  };
+  const chunk = (text, max = MAX) => {
+    const out = [];
+    for (const line of String(text).split(/\n+/)) {
+      const phrases = line.split(/\s+/).filter(Boolean).flatMap(p => splitLong(p, max));
+      out.push(...pack(phrases, ' ', max));
+    }
+    return out;
+  };
+  window.ThaiTTS = { chunk, MAX };
+
+  // ---------- สถานะหน้าจอ ----------
+  const setMsg = (t, err) => { msg.textContent = t; status.classList.toggle('err', !!err); };
+  const setBusy = on => { card.classList.toggle('on', on); btnStop.disabled = !on; };
+  const updCount = () => { count.textContent = txt.value.length.toLocaleString('th-TH') + ' ตัวอักษร'; };
+  const updRate = () => { rateOut.textContent = (+rate.value).toFixed(1) + '×'; };
+
+  // ---------- จำค่าที่ผู้ใช้ตั้ง ----------
+  let saved = {};
+  try { saved = JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { saved = {}; }
+  let saveT = 0;
+  const save = () => {
+    clearTimeout(saveT);
+    saveT = setTimeout(() => {
+      try { localStorage.setItem(KEY, JSON.stringify({ text: txt.value, voice: voiceSel.value, rate: rate.value })); } catch (e) {}
+    }, 300);
+  };
+  if (typeof saved.text === 'string') { txt.value = saved.text; $('hint').hidden = true; }
+  if (saved.rate) rate.value = saved.rate;
+  updCount(); updRate();
+
+  if (!S || !window.SpeechSynthesisUtterance) {
+    btnSpeak.disabled = true;
+    setMsg('เบราว์เซอร์นี้ไม่รองรับการอ่านออกเสียง ลองใช้ Chrome, Edge หรือ Safari รุ่นล่าสุด', true);
+  } else {
+    // ---------- รายการเสียงไทย ----------
+    let voices = [];
+    const isThai = v => /^th([-_]|$)/i.test(v.lang || '') || /thai|ไทย/i.test(v.name || '');
+    const loadVoices = () => {
+      voices = (S.getVoices() || []).filter(isThai);
+      const keep = voiceSel.value || saved.voice || '';
+      voiceSel.length = 1;
+      for (const v of voices) {
+        const o = document.createElement('option');
+        o.value = v.voiceURI || v.name;
+        o.textContent = v.name + ' · ' + (v.localService ? 'ในเครื่อง' : 'ออนไลน์');
+        voiceSel.appendChild(o);
+      }
+      const ids = voices.map(v => v.voiceURI || v.name);
+      voiceSel.value = ids.includes(keep) ? keep : (ids[0] || '');
+      if (voices.length) note.hidden = true;
+    };
+    loadVoices();
+    if (S.addEventListener) S.addEventListener('voiceschanged', loadVoices);
+    else S.onvoiceschanged = loadVoices;
+    setTimeout(() => { if (!voices.length) note.hidden = false; }, 1200);
+
+    // ---------- พูด / หยุด ----------
+    let run = 0, queue = [];
+    const ERR = {
+      'not-allowed': 'เบราว์เซอร์ไม่อนุญาตให้เล่นเสียง ลองกดพูดอีกครั้ง',
+      'language-unavailable': 'อุปกรณ์นี้ไม่มีเสียงภาษาไทย',
+      'voice-unavailable': 'เสียงที่เลือกใช้งานไม่ได้ ลองเลือกเสียงอื่น',
+      'synthesis-failed': 'สร้างเสียงไม่สำเร็จ อุปกรณ์อาจยังไม่มีเสียงภาษาไทย',
+      'audio-busy': 'อุปกรณ์เสียงกำลังถูกใช้งานอยู่',
+      'network': 'เชื่อมต่อเสียงออนไลน์ไม่ได้ ลองเลือกเสียงในเครื่อง'
+    };
+    const finish = (t, err, full) => {
+      setBusy(false);
+      prog.style.width = full ? '100%' : '0';
+      setMsg(t, err);
+    };
+    const speak = () => {
+      const text = txt.value.trim();
+      if (!text) { setMsg('กรุณาพิมพ์ข้อความก่อน', true); txt.focus(); return; }
+      const parts = chunk(text);
+      const go = () => {
+        const id = ++run;
+        const v = voices.find(x => (x.voiceURI || x.name) === voiceSel.value) || null;
+        const r = +rate.value;
+        const n = parts.length;
+        queue = parts.map((p, i) => {
+          const u = new SpeechSynthesisUtterance(p);
+          u.lang = v ? v.lang : 'th-TH';
+          if (v) u.voice = v;
+          u.rate = r;
+          u.onstart = () => {
+            if (id !== run) return;
+            prog.style.width = ((i + 1) / n * 100) + '%';
+            setMsg(n > 1 ? 'กำลังพูด… ส่วนที่ ' + (i + 1) + '/' + n : 'กำลังพูด…');
+          };
+          u.onend = () => { if (id === run && i === n - 1) finish('พูดจบแล้ว', false, true); };
+          u.onerror = e => {
+            if (id !== run || e.error === 'interrupted' || e.error === 'canceled') return;
+            run++; S.cancel();
+            finish(ERR[e.error] || 'เกิดข้อผิดพลาดในการอ่านออกเสียง (' + e.error + ')', true);
+          };
+          return u;
+        });
+        setBusy(true);
+        prog.style.width = '0';
+        setMsg('กำลังเริ่มพูด…');
+        for (const u of queue) S.speak(u);
+      };
+      if (S.speaking || S.pending) { run++; S.cancel(); setTimeout(go, 60); }
+      else go();
+    };
+    const stop = () => { run++; S.cancel(); queue = []; finish('หยุดแล้ว'); };
+
+    btnSpeak.addEventListener('click', speak);
+    btnStop.addEventListener('click', stop);
+    txt.addEventListener('keydown', e => {
+      if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); speak(); }
+    });
+    document.addEventListener('keydown', e => { if (e.key === 'Escape' && !btnStop.disabled) stop(); });
+    voiceSel.addEventListener('change', save);
+    addEventListener('pagehide', () => S.cancel());
+  }
+
+  btnClear.addEventListener('click', () => {
+    txt.value = ''; $('hint').hidden = true; updCount(); save(); txt.focus();
+  });
+  txt.addEventListener('input', () => { $('hint').hidden = true; updCount(); save(); });
+  rate.addEventListener('input', () => { updRate(); save(); });
+}
+</script>
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+</body>
+</html>
